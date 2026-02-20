@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Certificate Editor — CertGen</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/editor.css" />
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon">🎓</div>
+      CertGen
+    </a>
+    <div class="nav-actions">
+      <span id="certIdBadge" class="badge badge-accent" style="display:none"></span>
+      <button class="btn btn-secondary btn-sm" onclick="exportSVG()">↗ Preview</button>
+      <button class="btn btn-primary btn-sm" onclick="downloadPDF()" id="downloadBtn">
+        ⬇ Download PDF
+      </button>
+    </div>
+  </nav>
+
+  <!-- Upload Screen (shown first) -->
+  <div id="uploadScreen" style="display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 60px);padding:40px 24px;">
+    <div style="max-width:520px;width:100%;animation:slideUp 0.5s cubic-bezier(0.34,1.56,0.64,1);">
+      <div style="text-align:center;margin-bottom:32px;">
+        <div style="width:64px;height:64px;background:var(--accent-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px;">🖼️</div>
+        <h2 style="font-family:var(--font-display);font-size:26px;margin-bottom:8px;">Upload Certificate Template</h2>
+        <p style="color:var(--ink-2);font-size:15px;">Upload a PNG, JPG, or PDF to use as your certificate background.</p>
+      </div>
+
+      <div class="upload-zone" id="templateUpload" onclick="document.getElementById('templateFile').click()">
+        <input type="file" id="templateFile" accept="image/*,.pdf" style="display:none" onchange="handleTemplateUpload(event)" />
+        <div class="upload-icon">📄</div>
+        <h3>Click to upload or drag & drop</h3>
+        <p>PNG, JPG, JPEG, PDF · Max 20MB</p>
+      </div>
+
+      <div class="divider-text" style="margin:20px 0;">or start with a blank canvas</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="btn btn-secondary" onclick="createBlankCanvas('landscape')">📄 A4 Landscape</button>
+        <button class="btn btn-secondary" onclick="createBlankCanvas('portrait')">📃 A4 Portrait</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor Screen (hidden initially) -->
+  <div id="editorScreen" style="display:none;">
+    <div class="editor-layout">
+
+      <!-- LEFT SIDEBAR -->
+      <aside class="editor-sidebar">
+
+        <!-- Fields Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-header" onclick="toggleSection(this)">
+            <span class="sidebar-section-title">✏️ Text Fields</span>
+            <span class="sidebar-collapse-icon">▾</span>
+          </div>
+          <div class="sidebar-section-body">
+            <div class="element-list" id="elementList"></div>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
+              <button class="add-field-btn" onclick="addField('name')">+ Name Field</button>
+              <button class="add-field-btn" onclick="addField('college')">+ College Name</button>
+              <button class="add-field-btn" onclick="addField('event')">+ Event Name</button>
+              <button class="add-field-btn" onclick="addField('prize')">+ Prize / Award</button>
+              <button class="add-field-btn" onclick="addField('date')">+ Date</button>
+              <button class="add-field-btn" onclick="addField('custom')">+ Custom Field</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Template Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-header" onclick="toggleSection(this)">
+            <span class="sidebar-section-title">🖼 Template</span>
+            <span class="sidebar-collapse-icon">▾</span>
+          </div>
+          <div class="sidebar-section-body">
+            <button class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:8px;" onclick="document.getElementById('templateFile2').click()">
+              Replace Template
+            </button>
+            <input type="file" id="templateFile2" accept="image/*,.pdf" style="display:none" onchange="handleTemplateUpload(event)" />
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="toggleGrid()">⊞ Grid</button>
+              <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="fitCanvas()">⊡ Fit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-header" onclick="toggleSection(this)">
+            <span class="sidebar-section-title">⚡ Advanced</span>
+            <span class="sidebar-collapse-icon">▾</span>
+          </div>
+          <div class="sidebar-section-body">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;">
+                <input type="checkbox" id="autoDateToggle" onchange="toggleAutoDate()" />
+                Auto-format dates
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;">
+                <input type="checkbox" id="certIdToggle" onchange="toggleCertId()" />
+                Generate Cert ID
+              </label>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;">
+                <input type="checkbox" id="qrToggle" onchange="toggleQR()" />
+                Add QR Code
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shortcuts Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-header" onclick="toggleSection(this)">
+            <span class="sidebar-section-title">⌨ Shortcuts</span>
+            <span class="sidebar-collapse-icon">▾</span>
+          </div>
+          <div class="sidebar-section-body">
+            <div class="shortcuts-row"><span>Move element</span><span class="key-hint">Arrow keys</span></div>
+            <div class="shortcuts-row"><span>Delete element</span><span class="key-hint">Del</span></div>
+            <div class="shortcuts-row"><span>Deselect</span><span class="key-hint">Esc</span></div>
+            <div class="shortcuts-row"><span>Download</span><span class="key-hint">Ctrl+S</span></div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- CANVAS AREA -->
+      <main class="editor-main" id="editorMain">
+        <div id="canvasWrapper" class="canvas-wrapper" style="position:relative;">
+          <img id="certBg" class="canvas-bg" src="" alt="Certificate background" draggable="false" />
+          <div id="canvasOverlay" style="position:absolute;inset:0;"></div>
+          <div class="canvas-grid-overlay" id="gridOverlay"></div>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div class="canvas-controls">
+          <button class="zoom-btn" onclick="zoom(-0.1)">−</button>
+          <span class="zoom-display" id="zoomDisplay">100%</span>
+          <button class="zoom-btn" onclick="zoom(0.1)">+</button>
+          <button class="zoom-btn" onclick="zoom(0)" title="Reset zoom">⊙</button>
+        </div>
+      </main>
+
+      <!-- RIGHT PANEL -->
+      <aside class="editor-panel">
+
+        <!-- Properties - shown when element selected -->
+        <div id="noSelectionPanel">
+          <div class="no-selection" style="padding:40px 20px;">
+            <div class="no-selection-icon">👆</div>
+            <p style="font-size:14px;font-weight:600;margin-bottom:4px;">Select a text element</p>
+            <p>Click any text on the canvas to edit its properties.</p>
+          </div>
+        </div>
+
+        <div id="propertiesPanel" style="display:none;">
+          <!-- Content Editing -->
+          <div class="panel-section">
+            <div class="panel-section-title">Content</div>
+            <div class="form-group" style="margin:0;">
+              <textarea class="textarea" id="propContent" rows="2" placeholder="Text content..." oninput="updateSelectedProp('text', this.value)"></textarea>
+            </div>
+          </div>
+
+          <!-- Position -->
+          <div class="panel-section">
+            <div class="panel-section-title">Position & Size</div>
+            <div class="position-grid">
+              <div class="position-input-group">
+                <label>X</label>
+                <input type="number" id="propX" oninput="updateSelectedProp('x', +this.value)" />
+              </div>
+              <div class="position-input-group">
+                <label>Y</label>
+                <input type="number" id="propY" oninput="updateSelectedProp('y', +this.value)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Font -->
+          <div class="panel-section">
+            <div class="panel-section-title">Font Family</div>
+            <div class="checkbox-group" id="fontFamilyGroup">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Font Size -->
+          <div class="panel-section">
+            <div class="panel-section-title">Font Size</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <input type="range" class="font-size-slider" id="fontSizeSlider" min="8" max="96" value="32" oninput="updateSelectedProp('fontSize', +this.value); document.getElementById('fontSizeVal').textContent=this.value+'px'" />
+              <span class="font-size-display" id="fontSizeVal">32px</span>
+            </div>
+          </div>
+
+          <!-- Style & Alignment -->
+          <div class="panel-section">
+            <div class="panel-section-title">Style</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="style-btns">
+                <button class="style-btn" id="btnBold" onclick="toggleStyle('bold')"><b>B</b></button>
+                <button class="style-btn" id="btnItalic" onclick="toggleStyle('italic')"><i>I</i></button>
+                <button class="style-btn" id="btnUnderline" onclick="toggleStyle('underline')"><u>U</u></button>
+              </div>
+              <div class="alignment-btns">
+                <button class="align-btn" id="alignLeft" onclick="setAlign('left')" title="Left">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="1.5" rx="0.75" fill="currentColor"/><rect x="1" y="7.25" width="10" height="1.5" rx="0.75" fill="currentColor"/><rect x="1" y="11.5" width="12" height="1.5" rx="0.75" fill="currentColor"/></svg>
+                </button>
+                <button class="align-btn active" id="alignCenter" onclick="setAlign('center')" title="Center">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="1.5" rx="0.75" fill="currentColor"/><rect x="3" y="7.25" width="10" height="1.5" rx="0.75" fill="currentColor"/><rect x="2" y="11.5" width="12" height="1.5" rx="0.75" fill="currentColor"/></svg>
+                </button>
+                <button class="align-btn" id="alignRight" onclick="setAlign('right')" title="Right">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="1.5" rx="0.75" fill="currentColor"/><rect x="5" y="7.25" width="10" height="1.5" rx="0.75" fill="currentColor"/><rect x="3" y="11.5" width="12" height="1.5" rx="0.75" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Color -->
+          <div class="panel-section">
+            <div class="panel-section-title">Color</div>
+            <div class="color-swatches" id="colorSwatches">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Opacity -->
+          <div class="panel-section">
+            <div class="panel-section-title">Opacity</div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <input type="range" class="font-size-slider" id="opacitySlider" min="10" max="100" value="100" oninput="updateSelectedProp('opacity', this.value/100); document.getElementById('opacityVal').textContent=this.value+'%'" />
+              <span class="font-size-display" id="opacityVal">100%</span>
+            </div>
+          </div>
+
+          <!-- Delete -->
+          <div class="panel-section">
+            <button class="btn btn-danger" style="width:100%;" onclick="deleteSelected()">🗑 Delete Element</button>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/utils.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/pdf-engine.js"></script>
+  <script src="js/editor.js"></script>
+
+</body>
+</html>

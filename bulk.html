@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulk Generator — CertGen</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/editor.css" />
+  <link rel="stylesheet" href="css/bulk.css" />
+  <style>
+    .preview-canvas-wrap {
+      position: relative; display: inline-block;
+      box-shadow: 0 8px 32px rgba(26,23,20,0.18);
+      border-radius: 6px; overflow: hidden;
+      user-select: none; flex-shrink: 0;
+      max-width: 100%;
+    }
+    #livePreviewCanvas { display: block; max-width: 100%; height: auto; }
+
+    .preview-drag-label {
+      position: absolute; cursor: move;
+      padding: 3px 6px;
+      border: 2px dashed rgba(201,98,47,0.75);
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      white-space: nowrap;
+      z-index: 10; line-height: 1.2;
+      box-sizing: border-box;
+    }
+    .preview-drag-label.dragging { box-shadow: 0 0 0 3px rgba(201,98,47,0.22); }
+    .preview-drag-label.active-el { border-color: var(--accent); }
+
+    .guide-h, .guide-v {
+      position: absolute; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 0.2s;
+    }
+    .guide-h { height: 1px; left: 0; right: 0; background: rgba(201,98,47,0.5); }
+    .guide-v { width: 1px; top: 0; bottom: 0; background: rgba(201,98,47,0.5); }
+
+    .drag-hint-badge {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(26,23,20,0.78); color: #fff;
+      font-size: 12px; padding: 5px 14px; border-radius: 99px;
+      pointer-events: none; white-space: nowrap; z-index: 20;
+      animation: hintIn 0.4s ease, hintOut 0.4s 3.5s forwards;
+    }
+    @keyframes hintIn { from{opacity:0;transform:translateX(-50%) translateY(-8px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
+    @keyframes hintOut { to{opacity:0;} }
+
+    .adj-panel {
+      width: 272px; flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow-y: auto; max-height: calc(100vh - 120px);
+    }
+    .adj-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .adj-section:last-child { border-bottom: none; }
+    .adj-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink-3); margin-bottom: 10px; }
+
+    .pos-display { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pos-field { position: relative; }
+    .pos-field label { position: absolute; top: 50%; transform: translateY(-50%); left: 9px; font-size: 11px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; pointer-events: none; }
+    .pos-field input { width: 100%; padding: 8px 8px 8px 24px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-family: var(--font-mono); background: var(--surface); color: var(--ink); outline: none; transition: border-color 0.2s; }
+    .pos-field input:focus { border-color: var(--accent); }
+
+    .participant-nav { display: flex; align-items: center; gap: 10px; background: var(--surface-2); padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    .pnav-btn { width: 30px; height: 30px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: var(--transition); }
+    .pnav-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    .pnav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .pnav-info { flex: 1; text-align: center; min-width: 0; }
+    .pnav-name { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pnav-count { font-size: 11px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .preview-area { display: flex; gap: 20px; align-items: flex-start; }
+    .preview-canvas-container { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+    .main-tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .main-tab { padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--ink-3); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: var(--transition); font-family: var(--font-body); }
+    .main-tab:hover { color: var(--ink); }
+    .main-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .pct-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; color: var(--ink-2); }
+    .pct-row span:last-child { font-family: var(--font-mono); font-weight: 600; color: var(--accent); }
+
+    .generate-cta { background: linear-gradient(135deg, #fef4ef, var(--accent-light)); border: 1.5px solid rgba(201,98,47,0.28); border-radius: var(--radius); padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; animation: slideUp 0.4s ease; }
+    .generate-cta h3 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .generate-cta p { font-size: 13px; color: var(--ink-2); }
+
+    /* Element selector tabs */
+    .el-selector { display: flex; gap: 4px; flex-wrap: wrap; }
+    .el-sel-btn { padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 600; cursor: pointer; transition: var(--transition); color: var(--ink-2); font-family: var(--font-body); }
+    .el-sel-btn:hover { border-color: var(--border-2); color: var(--ink); }
+    .el-sel-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .preview-area { flex-direction: column; }
+      .adj-panel { width: 100%; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon">🎓</div>
+      CertGen
+    </a>
+    <div class="nav-actions">
+      <span id="countBadge" class="badge badge-accent" style="display:none">0 participants</span>
+      <button class="btn btn-secondary btn-sm" id="downloadZipBtn" onclick="downloadAllZip()" disabled>⬇ Download ZIP</button>
+      <button class="btn btn-primary btn-sm" id="generateAllBtn" onclick="confirmAndGenerate()" disabled>⚡ Generate All</button>
+    </div>
+  </nav>
+
+  <div class="bulk-layout">
+    <aside class="bulk-sidebar">
+
+      <!-- Steps -->
+      <div class="step-indicator" id="stepIndicator">
+        <div class="step active" data-step="1"><div class="step-num">1</div><span class="step-label">Template</span></div>
+        <div class="step" data-step="2"><div class="step-num">2</div><span class="step-label">List</span></div>
+        <div class="step" data-step="3"><div class="step-num">3</div><span class="step-label">Adjust</span></div>
+        <div class="step" data-step="4"><div class="step-num">4</div><span class="step-label">Generate</span></div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="step1Panel" class="card">
+        <div class="card-header">
+          <span style="font-size:13px;font-weight:700;">Step 1 · Template</span>
+          <span class="badge badge-accent">Required</span>
+        </div>
+        <div class="card-body">
+          <div id="templatePreviewWrap" style="display:none;margin-bottom:10px;">
+            <img id="bulkTemplatePreview" src="" style="width:100%;border-radius:6px;border:1px solid var(--border);" />
+            <div id="templateFileChip" style="margin-top:8px;"></div>
+          </div>
+          <div class="upload-zone" id="bulkTemplateUpload" style="padding:18px;" onclick="document.getElementById('bulkTemplateFile').click()">
+            <input type="file" id="bulkTemplateFile" accept="image/*,.pdf" style="display:none" onchange="handleBulkTemplate(event)" />
+            <div class="upload-icon" style="width:34px;height:34px;font-size:17px;">🖼</div>
+            <h3 style="font-size:13px;">Upload template</h3>
+            <p>PNG, JPG, PDF</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="step2Panel" class="card" style="opacity:0.5;pointer-events:none;">
+        <div class="card-header">
+          <span style="font-size:13px;font-weight:700;">Step 2 · Participant List</span>
+          <span class="badge badge-accent">Required</span>
+        </div>
+        <div class="card-body">
+          <div id="listFileChip" style="display:none;margin-bottom:10px;"></div>
+          <div class="upload-zone" id="bulkListUpload" style="padding:18px;" onclick="document.getElementById('bulkListFile').click()">
+            <input type="file" id="bulkListFile" accept=".xlsx,.csv,.txt,.pdf" style="display:none" onchange="handleListUpload(event)" />
+            <div class="upload-icon" style="width:34px;height:34px;font-size:17px;">📊</div>
+            <h3 style="font-size:13px;">Upload list</h3>
+            <p>Excel, CSV, TXT, PDF</p>
+          </div>
+          <div style="margin-top:10px;padding:9px;background:var(--surface-2);border-radius:8px;font-size:12px;color:var(--ink-3);">
+            Excel: column <code style="background:var(--border);padding:1px 4px;border-radius:3px;">name</code> required.<br/>
+            Optional: <code style="background:var(--border);padding:1px 3px;border-radius:3px;">college_name</code>, <code style="background:var(--border);padding:1px 3px;border-radius:3px;">prize</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Column Mapping -->
+      <div id="step3Panel" class="card" style="opacity:0.5;pointer-events:none;">
+        <div class="card-header">
+          <span style="font-size:13px;font-weight:700;">Step 3 · Column Mapping</span>
+        </div>
+        <div class="card-body">
+          <div id="mappingContainer"><p style="color:var(--ink-3);font-size:13px;">Upload file first.</p></div>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+              <input type="checkbox" id="bulkAutoDate" onchange="refreshLivePreview()" /> Auto-format dates
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+              <input type="checkbox" id="bulkCertId" onchange="refreshLivePreview()" /> Generate cert IDs
+            </label>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <main class="bulk-main">
+
+      <!-- Empty -->
+      <div id="bulkEmptyState" style="display:flex;align-items:center;justify-content:center;min-height:400px;">
+        <div style="text-align:center;color:var(--ink-3);">
+          <div style="font-size:60px;margin-bottom:14px;opacity:0.35;">📋</div>
+          <p style="font-size:16px;font-weight:600;color:var(--ink-2);margin-bottom:4px;">No participants yet</p>
+          <p>Upload a template and participant list to get started.</p>
+        </div>
+      </div>
+
+      <!-- ── PREVIEW & ADJUST VIEW ── -->
+      <div id="previewAdjustView" style="display:none;">
+        <div class="main-tabs">
+          <button class="main-tab active" id="tabBtnPreview" onclick="switchTab('preview')">👁 Preview &amp; Adjust</button>
+          <button class="main-tab" id="tabBtnParticipants" onclick="switchTab('participants')">📋 Participants (<span id="tabParticipantCount">0</span>)</button>
+        </div>
+
+        <!-- Preview Tab -->
+        <div id="tabPreviewContent">
+          <div class="preview-area">
+
+            <!-- Canvas area -->
+            <div class="preview-canvas-container">
+              <div class="preview-canvas-wrap" id="previewCanvasWrap">
+                <canvas id="livePreviewCanvas"></canvas>
+                <div class="preview-drag-label" id="dragName" style="display:none;"></div>
+                <div class="preview-drag-label" id="dragCollege" style="display:none;"></div>
+                <div class="preview-drag-label" id="dragPrize" style="display:none;"></div>
+                <div class="guide-h" id="guideH"></div>
+                <div class="guide-v" id="guideV"></div>
+                <div class="drag-hint-badge" id="dragHint">✥ Drag text labels to reposition · Arrow keys = ±1px</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:16px;font-size:12px;color:var(--ink-3);">
+                <span>🖱 Drag to reposition</span>
+                <span>⌨ Arrow keys fine-tune</span>
+                <span>Shift+Arrow = ±10px</span>
+              </div>
+            </div>
+
+            <!-- Adjustment Panel -->
+            <div class="adj-panel">
+
+              <!-- Participant navigator -->
+              <div class="adj-section">
+                <div class="adj-title">👤 Preview Participant</div>
+                <div class="participant-nav">
+                  <button class="pnav-btn" id="prevBtn" onclick="navParticipant(-1)">‹</button>
+                  <div class="pnav-info">
+                    <div class="pnav-name" id="pnavName">—</div>
+                    <div class="pnav-count" id="pnavCount">— / —</div>
+                  </div>
+                  <button class="pnav-btn" id="nextBtn" onclick="navParticipant(1)">›</button>
+                </div>
+              </div>
+
+              <!-- Active element selector -->
+              <div class="adj-section" id="elSelectorSection" style="display:none;">
+                <div class="adj-title">Select Field to Adjust</div>
+                <div class="el-selector" id="elSelector"></div>
+              </div>
+
+              <!-- Position -->
+              <div class="adj-section">
+                <div class="adj-title">📍 Position (drag or use sliders)</div>
+                <div style="margin-bottom:10px;">
+                  <div class="pct-row"><span>Horizontal (X)</span><span id="xPctLabel">50%</span></div>
+                  <input type="range" class="font-size-slider" id="nameXSlider" min="0" max="100" value="50" oninput="onSliderX(this.value)" />
+                </div>
+                <div style="margin-bottom:10px;">
+                  <div class="pct-row"><span>Vertical (Y)</span><span id="yPctLabel">50%</span></div>
+                  <input type="range" class="font-size-slider" id="nameYSlider" min="0" max="100" value="50" oninput="onSliderY(this.value)" />
+                </div>
+                <div class="pos-display">
+                  <div class="pos-field">
+                    <label>X</label>
+                    <input type="number" id="namePxX" oninput="onPxX(+this.value)" />
+                  </div>
+                  <div class="pos-field">
+                    <label>Y</label>
+                    <input type="number" id="namePxY" oninput="onPxY(+this.value)" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Font Family -->
+              <div class="adj-section">
+                <div class="adj-title">Font Family</div>
+                <div class="checkbox-group" id="bulkFontFamilyGroup"></div>
+              </div>
+
+              <!-- Font Size -->
+              <div class="adj-section">
+                <div class="adj-title">Font Size — <span id="bulkFontSizeVal" style="color:var(--accent);font-family:var(--font-mono);">42px</span></div>
+                <input type="range" class="font-size-slider" id="bulkFontSizeSlider" min="6" max="120" value="42" oninput="onFontSize(+this.value)" />
+              </div>
+
+              <!-- Color -->
+              <div class="adj-section">
+                <div class="adj-title">Text Color</div>
+                <div class="color-swatches" id="bulkColorSwatches"></div>
+              </div>
+
+              <!-- Style -->
+              <div class="adj-section">
+                <div class="adj-title">Style</div>
+                <div class="style-btns" style="margin-bottom:8px;">
+                  <button class="style-btn active" id="bulkBtnBold" onclick="toggleBulkStyle('bold')"><b>B</b></button>
+                  <button class="style-btn" id="bulkBtnItalic" onclick="toggleBulkStyle('italic')"><i>I</i></button>
+                  <button class="style-btn" id="bulkBtnUnderline" onclick="toggleBulkStyle('underline')"><u>U</u></button>
+                </div>
+                <div class="alignment-btns">
+                  <button class="align-btn" id="bulkAlignLeft" onclick="setBulkAlign('left')" title="Left">◀</button>
+                  <button class="align-btn active" id="bulkAlignCenter" onclick="setBulkAlign('center')" title="Center">▬</button>
+                  <button class="align-btn" id="bulkAlignRight" onclick="setBulkAlign('right')" title="Right">▶</button>
+                </div>
+              </div>
+
+              <!-- Opacity -->
+              <div class="adj-section">
+                <div class="adj-title">Opacity — <span id="bulkOpacityVal" style="color:var(--accent);font-family:var(--font-mono);">100%</span></div>
+                <input type="range" class="font-size-slider" id="bulkOpacitySlider" min="10" max="100" value="100" oninput="onOpacity(+this.value)" />
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Generate CTA -->
+          <div class="generate-cta" id="generateCTA" style="display:none;">
+            <div>
+              <h3 id="ctaTitle">Ready to generate!</h3>
+              <p id="ctaSubtitle">Preview looks good? Generate all certificates now.</p>
+            </div>
+            <button class="btn btn-primary btn-lg" onclick="confirmAndGenerate()">⚡ Generate All</button>
+          </div>
+        </div>
+
+        <!-- Participants Tab -->
+        <div id="tabParticipantsContent" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h2 style="font-family:var(--font-display);font-size:20px;">Participant List</h2>
+              <p id="participantSubtitle" style="color:var(--ink-3);font-size:13px;"></p>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="clearParticipants()">🗑 Clear List</button>
+          </div>
+          <div class="participant-table-wrapper">
+            <table class="participant-table">
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generation Progress -->
+      <div id="generationView" style="display:none;">
+        <div class="generation-card">
+          <div class="generation-icon" id="genIcon">⚙️</div>
+          <div class="generation-title" id="genTitle">Generating Certificates...</div>
+          <div class="generation-count" id="genCount">0</div>
+          <p style="color:var(--ink-3);" id="genSubtitle">Processing...</p>
+          <div style="max-width:380px;margin:18px auto;">
+            <div class="progress-bar"><div class="progress-fill" id="genProgress" style="width:0%"></div></div>
+          </div>
+          <div class="generation-actions" id="genActions" style="display:none;">
+            <button class="btn btn-primary btn-lg" onclick="downloadAllZip()">⬇ Download ZIP</button>
+            <button class="btn btn-secondary btn-lg" onclick="showDownloadGrid()">👁 Preview All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download Grid -->
+      <div id="previewGridView" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 style="font-family:var(--font-display);font-size:22px;">Generated Certificates</h2>
+            <p style="color:var(--ink-3);font-size:14px;" id="previewGridSubtitle"></p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="backToPreview()">← Back &amp; Regenerate</button>
+            <button class="btn btn-primary btn-sm" onclick="downloadAllZip()">⬇ Download ZIP</button>
+          </div>
+        </div>
+        <div class="preview-grid" id="previewGrid"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/pdf-engine.js"></script>
+  <script src="js/bulk.js"></script>
+</body>
+</html>

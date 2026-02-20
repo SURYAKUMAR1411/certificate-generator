@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Certificate Generator</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Hero Section ── */
+    .hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .hero-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.4;
+    }
+
+    .hero-blob-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, #f5d4c0 0%, transparent 70%);
+      top: -200px; left: -100px;
+      animation: blobFloat 8s ease-in-out infinite;
+    }
+
+    .hero-blob-2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #d4e8d4 0%, transparent 70%);
+      bottom: -100px; right: -50px;
+      animation: blobFloat 10s ease-in-out infinite reverse;
+    }
+
+    @keyframes blobFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(20px, -15px) scale(1.03); }
+      66% { transform: translate(-15px, 10px) scale(0.97); }
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: var(--accent-light);
+      border: 1px solid rgba(201,98,47,0.2);
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 24px;
+      animation: slideUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .hero-title {
+      font-size: clamp(36px, 6vw, 68px);
+      font-weight: 500;
+      line-height: 1.1;
+      text-align: center;
+      max-width: 720px;
+      margin-bottom: 18px;
+      animation: slideUp 0.6s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .hero-subtitle {
+      font-size: 17px;
+      color: var(--ink-2);
+      text-align: center;
+      max-width: 480px;
+      line-height: 1.7;
+      margin-bottom: 56px;
+      animation: slideUp 0.6s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    /* ── Mode Cards ── */
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 740px;
+      animation: slideUp 0.6s 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .mode-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      cursor: pointer;
+      text-decoration: none;
+      color: var(--ink);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mode-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--accent-light) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .mode-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .mode-card:hover::before { opacity: 1; }
+
+    .mode-card-icon {
+      width: 56px; height: 56px;
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .mode-card:hover .mode-card-icon {
+      background: var(--accent-light);
+      transform: scale(1.05);
+    }
+
+    .mode-card-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .mode-card-desc {
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .mode-card-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .mode-card-features li {
+      font-size: 13px;
+      color: var(--ink-3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-card-features li::before {
+      content: '✓';
+      font-size: 11px;
+      font-weight: 700;
+      width: 16px; height: 16px;
+      background: var(--success-light);
+      color: var(--success);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mode-card-arrow {
+      position: absolute;
+      bottom: 24px; right: 24px;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      transition: var(--transition);
+    }
+
+    .mode-card:hover .mode-card-arrow {
+      background: var(--accent);
+      color: white;
+      transform: translateX(2px);
+    }
+
+    /* ── Feature Strip ── */
+    .feature-strip {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 52px;
+      animation: slideUp 0.6s 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+
+    .feature-item span:first-child { font-size: 16px; }
+
+    .feature-divider {
+      width: 4px; height: 4px;
+      background: var(--border-2);
+      border-radius: 50%;
+    }
+
+    /* ── Footer ── */
+    footer {
+      padding: 20px 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .mode-cards { grid-template-columns: 1fr; }
+      .hero { padding: 40px 20px; }
+      .feature-strip { gap: 16px; }
+      .feature-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon">🎓</div>
+      CertGen
+    </a>
+    <div class="nav-actions">
+      <a href="https://github.com" class="btn btn-ghost btn-sm" target="_blank">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-bg">
+      <div class="hero-blob hero-blob-1"></div>
+      <div class="hero-blob hero-blob-2"></div>
+    </div>
+
+    <div class="hero-eyebrow">
+      <span>✦</span> Professional Certificate Generator
+    </div>
+
+    <h1 class="hero-title">
+      Create beautiful<br/><em>certificates</em> in minutes
+    </h1>
+
+    <p class="hero-subtitle">
+      Design, customize, and generate professional certificates with drag-and-drop ease. No design skills required.
+    </p>
+
+    <!-- Mode Cards -->
+    <div class="mode-cards">
+      <a href="single.html" class="mode-card">
+        <div class="mode-card-icon">🖊️</div>
+        <div>
+          <div class="mode-card-title">Single Certificate</div>
+          <p class="mode-card-desc">Design one certificate with full visual editing and live preview.</p>
+        </div>
+        <ul class="mode-card-features">
+          <li>Drag & drop text placement</li>
+          <li>Font, color &amp; style controls</li>
+          <li>Live preview &amp; instant download</li>
+        </ul>
+        <div class="mode-card-arrow">→</div>
+      </a>
+
+      <a href="bulk.html" class="mode-card">
+        <div class="mode-card-icon">📋</div>
+        <div>
+          <div class="mode-card-title">Bulk Generation</div>
+          <p class="mode-card-desc">Upload a participant list and generate hundreds of certificates at once.</p>
+        </div>
+        <ul class="mode-card-features">
+          <li>Excel, CSV, PDF, or TXT upload</li>
+          <li>Auto column mapping</li>
+          <li>Bulk download as ZIP</li>
+        </ul>
+        <div class="mode-card-arrow">→</div>
+      </a>
+    </div>
+
+    <!-- Feature Strip -->
+    <div class="feature-strip">
+      <div class="feature-item"><span>🚫</span> No Watermarks</div>
+      <div class="feature-divider"></div>
+      <div class="feature-item"><span>♾️</span> Unlimited Downloads</div>
+      <div class="feature-divider"></div>
+      <div class="feature-item"><span>📄</span> High-Quality PDF</div>
+      <div class="feature-divider"></div>
+      <div class="feature-item"><span>📱</span> Mobile Responsive</div>
+      <div class="feature-divider"></div>
+      <div class="feature-item"><span>🔒</span> 100% Free</div>
+    </div>
+  </section>
+
+  <footer>
+    Built with care · Smart Certificate Generator · No data stored on servers
+  </footer>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="js/utils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
